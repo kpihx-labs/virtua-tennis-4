@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "canonicalLanguage": "en",
+  "fallbackChain": ["en"],
+  "catalogs": {
+    "en": {
+      "app.title": "Court Harness",
+      "bootstrap.optional": "Game data is optional for the WebGL prototype; see README.md to bootstrap assets/game-data/.",
+      "match.pause": "Pause",
+      "match.restart": "Restart match",
+      "controls.toggle": "Toggle controls overlay"
+    }
+  }
+}

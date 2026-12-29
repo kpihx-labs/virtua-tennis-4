@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "mode": "webgl-simulation",
+  "streamAdapter": { "enabled": false, "assetRoot": "assets/game-data" },
+  "simulation": { "fixedStepHz": 60, "seed": 1 },
+  "bootstrap": {
+    "requiredPaths": [],
+    "optionalPaths": ["assets/game-data"],
+    "onMissingOptional": "warn"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "canvas": {
+    "aspectRatio": "16:9",
+    "scaleMode": "responsive",
+    "antialias": true,
+    "fullscreen": { "enabled": true, "onStart": false }
+  },
+  "camera": { "mode": "broadcast", "fovDegrees": 50, "followBall": true, "smoothing": 0.12 },
+  "hud": { "showScore": true, "showStamina": true, "showControls": true },
+  "theme": { "id": "neutral-daylight", "tokens": {} }
+}

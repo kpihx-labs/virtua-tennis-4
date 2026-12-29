@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "match": {
+    "setsToWin": 2,
+    "gamesPerSet": 6,
+    "tiebreakAt": 6,
+    "tiebreakPoints": 7,
+    "winByTwo": true
+  },
+  "scoring": {
+    "pointLabels": ["0", "15", "30", "40", "AD"],
+    "serveAlternation": "every-game",
+    "serveFaultsAllowed": 2
+  },
+  "physics": {
+    "gravity": 9.81,
+    "ballRadius": 0.033,
+    "netHeight": 0.914,
+    "outTolerance": 0.02
+  },
+  "stamina": { "enabled": true, "drainPerSwing": 0.02, "regenPerSecond": 0.05 },
+  "flags": {}
+}

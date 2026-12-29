@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "defaultCourt": "neutral-hard",
+  "courts": [
+    {
+      "id": "neutral-hard",
+      "surface": "hard",
+      "length": 23.77,
+      "widthSingles": 8.23,
+      "widthDoubles": 10.97,
+      "serviceLine": 6.4,
+      "netHeight": 0.914,
+      "bounce": { "restitution": 0.75, "friction": 0.62 },
+      "colors": { "playing": "#2f5d8a", "out": "#c96a3a", "line": "#f4f4f4" }
+    }
+  ]
+}

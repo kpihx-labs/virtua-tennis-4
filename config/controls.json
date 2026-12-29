@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "players": [
+    {
+      "index": 0,
+      "keyboard": {
+        "up": "ArrowUp",
+        "down": "ArrowDown",
+        "left": "ArrowLeft",
+        "right": "ArrowRight",
+        "flat": "KeyZ",
+        "topspin": "KeyX",
+        "slice": "KeyC",
+        "lob": "KeyV",
+        "charge": "Space"
+      },
+      "gamepad": {
+        "deadzone": 0.2,
+        "axisMap": { "x": 0, "y": 1 },
+        "buttonMap": { "flat": 2, "topspin": 3, "slice": 1, "lob": 0, "charge": 7 }
+      },
+      "touch": { "layout": "dual-stick", "swingButtonCount": 4 },
+      "swingCalibration": { "chargeWindowMs": 450, "timingToleranceMs": 120 }
+    }
+  ],
+  "presets": {},
+  "conflictPolicy": "fail-fast"
+}
