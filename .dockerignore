@@ -1,0 +1,6 @@
+**
+!scripts/
+!scripts/inside.py
+!containers/
+!containers/stream/
+!containers/stream/Dockerfile

@@ -1,117 +1,211 @@
-#!/usr/bin/env python3
-"""Configure the Games/blur Wine/DXVK and Selkies adapter for a local PC install."""
+"""Build and run the local Virtua Tennis 4 stream."""
 
 import argparse
-import hashlib
+import csv
+import fcntl
+import io
 import json
 import os
-from pathlib import Path
-import secrets
+import re
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "config/pc-runtime.json"
-CORE = ROOT / "config/core.json"
+CONFIGS = ROOT / "configs"
+WORK = ROOT / "work"
+LOCALES = {"fr": "1036", "en": "1033", "de": "1031", "it": "1040", "es": "3082"}
 
 
-def read(path):
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict) or type(value.get("schemaVersion")) is not int or value["schemaVersion"] != 1:
-        raise ValueError(f"{path}: expected schemaVersion 1")
-    return value
+def read_config(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 1:
+        raise ValueError(f"{path.name}: schemaVersion must be 1")
+    return data
 
 
-def private_write(path, content):
-    with open(path, "x", opener=lambda name, flags: os.open(name, flags, 0o600),
-              encoding="utf-8") as output:
-        output.write(content)
+def relative_path(value):
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or path == Path("."):
+        raise ValueError(f"Expected a relative path: {value!r}")
+    return path
 
 
-def resolve(path):
-    return ROOT / path
+def load(configs=CONFIGS):
+    wine = read_config(configs / "wine-dxvk.json")
+    stream = read_config(configs / "stream.json")
+    if len(relative_path(wine["executable"]).parts) != 1:
+        raise ValueError("executable must be a filename")
+    relative_path(wine["assets"])
+    if wine["executable"] not in wine["requiredFiles"]:
+        raise ValueError("requiredFiles must include executable")
+    for name in wine["requiredFiles"]:
+        relative_path(name)
+    if wine["locale"] not in LOCALES or wine["controller"] not in ("keyboard", "gamepad"):
+        raise ValueError("Unsupported locale or controller")
+    if not re.fullmatch(r"[a-f0-9]{64}", wine["dxvkSha256"]):
+        raise ValueError("dxvkSha256 must be a SHA-256 digest")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", wine["dxvkVersion"]):
+        raise ValueError("dxvkVersion must contain three numeric components")
+    if not re.fullmatch(r"\d+\.\d+[a-zA-Z0-9.+~:-]*", wine["winePackageVersion"]):
+        raise ValueError("Invalid Wine package version")
+    for key, value in wine["dxvkOptions"].items():
+        if not re.fullmatch(r"\w+\.\w+", key) or not re.fullmatch(r"[a-zA-Z0-9_. +;-]+", value):
+            raise ValueError(f"Invalid DXVK option: {key}")
+    if stream["listen"] != "127.0.0.1":
+        raise ValueError("The stream must use 127.0.0.1")
+    for key in ("https", "basicAuth", "softwareEncode"):
+        if type(stream[key]) is not bool:
+            raise ValueError(f"{key} must be a boolean")
+    for key, lower, upper in (
+        ("port", 1024, 65535), ("icePort", 1024, 65535), ("width", 640, 3840),
+        ("height", 480, 2160), ("fps", 15, 60), ("videoBitrateKbps", 500, 30000),
+        ("audioBitrateBps", 32000, 256000),
+    ):
+        if type(stream[key]) is not int or not lower <= stream[key] <= upper:
+            raise ValueError(f"{key} must be an integer in {lower}..{upper}")
+    if stream["width"] % 2 or stream["height"] % 2:
+        raise ValueError("Stream width and height must be even")
+    if not re.fullmatch(r"/dev/dri/renderD\d+", stream["renderNode"]):
+        raise ValueError("renderNode must be a DRM render device")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._/-]*:[a-zA-Z0-9_][a-zA-Z0-9_.-]*", stream["image"]):
+        raise ValueError("image must be an explicit Docker image tag")
+    return wine, stream
 
 
-def local_file(source, name):
-    if not isinstance(name, str) or Path(name).name != name or name in (".", ".."):
-        raise ValueError(f"Expected a filename in the PC installation: {name}")
-    file = source / name
-    if not file.is_file() or file.is_symlink() or not file.stat().st_size:
-        raise ValueError(f"Missing regular PC runtime file: {file}")
-    return file
+def validate_assets(wine):
+    assets = (ROOT / wine["assets"]).resolve()
+    if not assets.is_relative_to(ROOT / "assets"):
+        raise ValueError("The game path must resolve under assets/")
+    for name in wine["requiredFiles"]:
+        file = assets / name
+        if not file.resolve().is_relative_to(assets) or not file.is_file() or file.stat().st_size == 0:
+            raise ValueError(f"Missing local game file: {name}")
+    with (assets / wine["executable"]).open("rb") as binary:
+        if binary.read(2) != b"MZ":
+            raise ValueError("Expected the original Windows executable under assets/")
+    return assets
+
+
+def mount(source, target, readonly=True):
+    fields = ["type=bind", f"source={source}", f"target={target}"]
+    if readonly:
+        fields.append("readonly")
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="").writerow(fields)
+    return ["--mount", buffer.getvalue()]
+
+
+def build(wine, stream):
+    subprocess.run([
+        "docker", "build", "--platform=linux/amd64", "-t", stream["image"],
+        "-f", "containers/stream/Dockerfile",
+        "--build-arg", f"WINE_PACKAGE_VERSION={wine['winePackageVersion']}",
+        "--build-arg", f"DXVK_VERSION={wine['dxvkVersion']}",
+        "--build-arg", f"DXVK_SHA256={wine['dxvkSha256']}", ".",
+    ], cwd=ROOT, check=True)
+
+
+def gpu_flags(stream):
+    device = Path(stream["renderNode"])
+    metadata = device.stat()
+    if not stat.S_ISCHR(metadata.st_mode):
+        raise ValueError("renderNode is not a character device")
+    return ["--device", str(device), "--group-add", str(metadata.st_gid)]
+
+
+def url(stream):
+    scheme = "https" if stream["https"] else "http"
+    return f"{scheme}://{stream['listen']}:{stream['port']}/"
+
+
+def run(wine, stream, assets, gpu):
+    if os.getuid() == 0:
+        raise ValueError("Run as a regular account with access to local Docker")
+    state = WORK / "runtime"
+    state.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (state / "lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError("A local session is already running") from error
+        with tempfile.TemporaryDirectory(prefix="stream-", dir=WORK) as tmp:
+            session = Path(tmp)
+            (session / "settings.json").write_text(json.dumps({
+                "wine": {**wine, "lcid": LOCALES[wine["locale"]]}, "stream": stream,
+            }), encoding="utf-8")
+            # Match the caller's numeric IDs without passing the host account name.
+            (session / "passwd").write_text(
+                "root:x:0:0:root:/root:/bin/sh\n"
+                f"player:x:{os.getuid()}:{os.getgid()}:Player:/state/home:/bin/sh\n"
+                "nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n",
+                encoding="utf-8",
+            )
+            if stream["basicAuth"]:
+                password = WORK / "stream-password"
+                if not password.is_file() or not password.read_text(encoding="utf-8").strip():
+                    raise ValueError("Set the local password in work/stream-password")
+                (session / "password").touch(mode=0o600)
+                (session / "password").write_bytes(password.read_bytes())
+            listen = stream["listen"]
+            name = f"vt4-{session.name}"
+            command = [
+                "docker", "run", "--rm", "--init", "--name", name,
+                "--platform=linux/amd64", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+                "--user", f"{os.getuid()}:{os.getgid()}", "--shm-size=256m",
+                "-p", f"{listen}:{stream['port']}:8080/tcp",
+                "-p", f"{listen}:{stream['icePort']}:{stream['icePort']}/udp",
+                *gpu,
+                *mount(session, "/session"),
+                *mount(session / "passwd", "/etc/passwd"),
+                *mount(assets, "/game"),
+                *mount(state, "/state", readonly=False),
+                stream["image"],
+            ]
+            print(f"Chromium: {url(stream)}", flush=True)
+            process = subprocess.Popen(command)
+            try:
+                return process.wait()
+            except KeyboardInterrupt:
+                subprocess.run(["docker", "stop", "-t", "10", name], check=False)
+                process.wait(timeout=15)
+                return 130
+
+
+def interrupted(_signum, _frame):
+    raise KeyboardInterrupt
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=CONFIG)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--prepare", action="store_true", help="Pin your verified installation and create private stream credentials")
-    mode.add_argument("--check", action="store_true", help="Validate the container, driver, runtime and stream settings")
+    parser.add_argument("--configs", type=Path, default=CONFIGS)
+    parser.add_argument("command", choices=("validate", "build", "preflight", "run"))
     args = parser.parse_args()
-    settings = read(args.config)
-    core = read(CORE)
-    source = resolve(core["streamAdapter"]["assetRoot"]).resolve()
-    if not source.is_relative_to(ROOT / "assets"):
-        raise ValueError("core.streamAdapter.assetRoot must resolve inside assets/")
-    for name in settings["requiredFiles"]:
-        local_file(source, name)
-    exe = local_file(source, settings["executable"])
-    stream = dict(settings["stream"])
-    work = (ROOT / "work").resolve()
-    if work != ROOT / "work":
-        raise ValueError("work/ must be a local directory")
-    identity = resolve(settings["identity"]).resolve()
-    password = resolve(stream["password_file"]).resolve()
-    if not identity.is_relative_to(work) or not password.is_relative_to(work) or identity == password:
-        raise ValueError("PC identity and password must use distinct paths under work/")
-    if args.prepare:
-        for location in [identity, password]:
-            location.parent.mkdir(parents=True, exist_ok=True)
-        if not identity.exists():
-            with exe.open("rb") as binary:
-                digest = hashlib.file_digest(binary, "sha256").hexdigest()
-            private_write(identity, json.dumps({"schemaVersion": 1, "executableSha256": digest}) + "\n")
-        if not password.exists():
-            private_write(password, secrets.token_urlsafe(27) + "\n")
-        print(f"Identity: {identity}\nStream password file: {password}")
+    wine, stream = load(args.configs)
+    if args.command == "validate":
         return 0
-    provider = resolve(settings["provider"]).resolve(strict=True)
-    sys.path.insert(0, str(provider / "scripts"))
-    import run_stream
-    run_stream.ROOT = ROOT
-    signal.signal(signal.SIGTERM, run_stream.wine.on_terminate)
-    if not identity.is_file() or not password.is_file():
-        raise ValueError("Run --prepare after verifying the provenance and license of your PC installation")
-    for key in ["dxvk_cache", "password_file", "tls_cert", "tls_key"]:
-        if stream[key] is not None:
-            stream[key] = str(resolve(stream[key]).resolve())
-    work.mkdir(exist_ok=True)
-    wine = {
-        "schema": 1,
-        "source": str(source),
-        "executable": exe.name,
-        "executable_sha256": read(identity)["executableSha256"],
-        "arguments": settings["arguments"],
-        "wine_version": settings["wineVersion"],
-        "dxvk_version": settings["dxvkVersion"],
-        "dxvk_archive_sha256": settings["dxvkArchiveSha256"],
-        "dxvk_options": settings["dxvkOptions"],
-    }
-    with tempfile.TemporaryDirectory(prefix="pc-stream-", dir=work) as directory:
-        path = Path(directory)
-        stream["wine_manifest"] = "wine.json"
-        (path / "wine.json").write_text(json.dumps(wine), encoding="utf-8")
-        (path / "stream.json").write_text(json.dumps(stream), encoding="utf-8")
-        return run_stream.run_container(path / "stream.json", args.check)
+    if args.command == "build":
+        build(wine, stream)
+        return 0
+    assets = validate_assets(wine)
+    gpu = gpu_flags(stream)
+    if args.command == "preflight":
+        subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", *gpu,
+                        "--entrypoint", "vulkaninfo", stream["image"], "--summary"],
+                       check=True, timeout=40)
+        print(f"Local game and Vulkan are available. Stream: {url(stream)}")
+        return 0
+    return run(wine, stream, assets, gpu)
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupted)
     try:
         sys.exit(main())
-    except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as error:
-        print(f"PC stream: {error}", file=sys.stderr)
-        sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
+        sys.exit(f"Runtime: {error}")

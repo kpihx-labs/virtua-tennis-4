@@ -1,35 +1,18 @@
-# Runtime Contract — virtua-tennis-4
+# Contrat du lanceur PC
 
-## Simulation
+- `make build` construit l'image locale à partir des dépendances Wine, DXVK et
+  Selkies. L'installation du jeu reste sur l'hôte.
+- `make preflight` vérifie les fichiers locaux et lance l'inventaire Vulkan
+  dans le conteneur.
+- `make stream` lit les deux JSON, lance l'exécutable PC et publie le client
+  Selkies sur la boucle locale. Le client négocie le média et les commandes
+  sur WebRTC. `Ctrl+C` termine la session.
+- `make proof` pilote une capture locale dans Chromium. Le jeu doit déjà
+  être démarré.
+- `make check` vérifie la configuration et les invariants du dépôt, sans
+  dépendance au contenu local.
+- `make push` publie `main` sur GitLab puis GitHub.
 
-- The shared simulation core is the single source of truth and advances at a
-  fixed timestep. Equal rules, courts, and input sequences produce equal
-  serialized match state.
-- Browser WebGL renders state and interpolates presentation only; it never
-  decides scoring, physics outcomes, faults, or match state.
-- Pause, point-end, and match-end states freeze simulation until an explicit
-  action.
-
-## Browser & streaming
-
-- WebGL/Canvas is the primary browser frontend; all UI, input, localization,
-  and overlays are browser-native and cross-platform.
-- The optional streaming adapter relays the preserved local `assets/game-data/`
-  runtime to the browser; the browser never executes legacy x86/DirectX
-  binaries in WASM.
-- Browser settings and saves are isolated; `assets/` is immutable and never
-  written to by the prototype.
-
-## JSON configuration
-
-- Every domain in `config/` is versioned JSON validated before use: `core`,
-  `rules`, `courts`, `controls`, `display`, `i18n`.
-- Invalid dimensions, scoring rules, duplicate bindings, or unresolved
-  references fail fast with actionable errors before a match starts.
-- Unknown optional fields are ignored for forward compatibility.
-
-## Visual research gate
-
-- Any UI, court, HUD, overlay, typography, or theme change requires prior
-  visual research (capture and inspect screenshots / references, record
-  findings in `research/visual-notes.md`) and post-change visual verification.
+Le dossier `work/runtime/` contient le préfixe Wine et sa sauvegarde. Chaque
+lancement régénère `Config.txt` avec les réglages JSON. Une seule session
+utilise ce préfixe à la fois. Le flux et ses preuves restent locaux.

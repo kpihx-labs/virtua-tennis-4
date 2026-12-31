@@ -1,105 +1,98 @@
-# Ligne de fond
+# Virtua Tennis 4 sur Chromium
 
-Court de tennis WebGL jouable dans le navigateur, en simple contre
-l'ordinateur. Trois surfaces originales modifient le rebond, la vitesse de
-balle et les appuis. Le navigateur propose un score en direct, une jauge de
-frappe, le plein écran et des commandes clavier, manette et tactiles.
+Lanceur local de la version PC de Virtua Tennis 4. Docker exécute
+`assets/game-data/VT4.exe` dans Wine 10.0, traduit Direct3D 9 avec DXVK 2.7.1 et
+diffuse le jeu avec Selkies 2.3.2 en WebRTC. Chromium reçoit l'image et le son
+et transmet les commandes au jeu.
 
-## Jouer
+## Lancer le jeu
 
-Node.js 22.12+ et npm sont nécessaires pour développer ou produire le site.
+Prérequis Linux x86-64, Docker accessible depuis un compte standard, Python
+3.10+, Chromium et un GPU Mesa compatible avec les exigences Vulkan de DXVK
+2.7.1. Le moteur vidéo utilise H.264. La commande de construction télécharge
+Wine, DXVK et Selkies depuis leurs sources de distribution.
+[Exigences Vulkan de DXVK](https://github.com/doitsujin/dxvk/wiki/Driver-support)
+
+Placez votre installation PC dans `assets/game-data/`. Le dossier doit
+contenir notamment `VT4.exe`, `Launcher.exe`, `LauncherDll.dll`, `resource.bin`,
+`resource.1.bin`, `vt4.dll`, `xlive.dll` et le dossier `fr/`.
 
 ```sh
-npm ci
-make dev
+make build
+make preflight
+make stream
 ```
 
-Ouvrir l'adresse locale affichée. Les flèches déplacent et orientent le joueur,
-`Z` frappe à plat, `X` lifte, `C` coupe et `V` lobe. Maintenir
-`Espace` charge la frappe. `Échap` met en pause et `Entrée` continue.
-À la manette, utiliser le stick gauche et les boutons de frappe. Sur écran
-tactile, le pavé et les boutons apparaissent sous le court. Une touche de
-frappe lance le service. Pendant un échange, se placer à portée et appuyer
-juste avant le contact. Le menu Commandes affiche les affectations courantes.
+Ouvrez [http://127.0.0.1:18444/](http://127.0.0.1:18444/) dans Chromium. Le
+premier démarrage initialise le préfixe Wine et peut prendre une minute.
+Cliquez dans l'image pour donner le focus au jeu. Appuyez sur **Espace** à
+l'écran titre. Si le jeu propose de créer une sauvegarde, confirmez avec **Z**.
 
-`make build` produit `dist/`, dossier statique à servir via HTTP(S). Le
-build inclut la géométrie procédurale, le code et six documents JSON.
-Le jeu WebGL fonctionne sur un clone sans `assets/`. Les préférences de
-langue, de surface et de son sont enregistrées par origine dans le navigateur.
-
-## Configuration JSON
-
-| Fichier | Paramètres |
+| Clavier par défaut | Action |
 | --- | --- |
-| `config/core.json` | Pas fixe, graine et lien facultatif vers le flux PC |
-| `config/rules.json` | Jeux et sets à gagner, avantage ou point décisif, tie-break, fautes, premier serveur, trajectoires, endurance et adversaire |
-| `config/courts.json` | Court par défaut, noms, dimensions, couleurs, restitution, friction et adhérence |
-| `config/controls.json` | Codes clavier, axes et boutons manette, zone morte, boutons tactiles et fenêtre de frappe |
-| `config/display.json` | Caméra, format et résolution, anticrénelage, éclairage, ombres, foule, palette, HUD et volume |
-| `config/i18n.json` | Libellés anglais et français, langue canonique et ordre de repli |
+| Flèches | Navigation et déplacement |
+| Z | Valider, servir et frapper lifté |
+| X | Retour et super coup |
+| C / V | Frappe coupée / lob |
+| Espace | Start, pause et reprise |
+| S | Changer de caméra |
 
-Les six documents portent `schemaVersion: 1`. Recharger la page pour
-appliquer les changements. Sur un site déjà compilé, modifier `dist/config/`
-directement. La validation détecte notamment les bornes invalides, les axes
-ou codes en double et les références introuvables avant de créer le match.
+Pour une exhibition en simple, ouvrez **Match-exhibition**, sélectionnez
+**Prêt**, validez la position, choisissez les deux joueurs et confirmez
+**Continuer** à l'écran de présentation.
 
-## Runtime PC local facultatif
+## Réglages
 
-Le pack inspecté dans `assets/game-data/` contient 19 fichiers pour environ
-3 Gio, dont `VT4.exe` (PE32/D3D9), les deux archives de ressources et des DLL
-locales. Le manuel PC indique une activation Games for Windows LIVE. Le
-contenu de `assets/` reste local et Git l'ignore. Utiliser une installation
-locale dont vous avez vérifié la provenance et la licence.
+- [Configuration Wine et DXVK](configs/wine-dxvk.json) définit la version des
+  dépendances, le chemin du jeu, la langue et le périphérique du joueur 1.
+  `locale` accepte `fr`, `en`, `de`, `es` et `it`. Les valeurs de `keyboard`
+  sont des codes de touches virtuelles Windows. `controller: "gamepad"` affecte
+  l'entrée manette au joueur 1. Connectez la manette à la machine qui exécute
+  Chromium, cliquez dans le flux et appuyez sur un bouton pour que Chromium
+  l'expose à Selkies. Utilisez **START** au titre et pour la pause, **A** pour
+  valider, et le stick gauche ou la croix pour naviguer.
+- [Configuration du flux](configs/stream.json) définit le nœud DRM, la
+  résolution du jeu et du flux, la cadence du flux, le débit et les ports TCP
+  et UDP. Le conteneur publie les deux ports sur `127.0.0.1`. Activez
+  `softwareEncode` si votre GPU ne fournit pas d'encodeur H.264.
+- Les valeurs par défaut `https: false` et `basicAuth: false` servent le flux
+  local sans connexion. `https: true` active le certificat local de Selkies.
+  Pour `basicAuth: true`, créez `work/stream-password` avec des permissions
+  `0600` et utilisez le compte `player`.
 
-| Voie | Usage et résultat sur la machine de vérification |
-| --- | --- |
-| WebGL | Match original livré et vérifié dans Chromium. Paramètres de jeu et rendu pilotés par JSON. Sert également sur un hébergement statique. |
-| Wine/DXVK + Selkies | Pilote le programme PC fourni dans un conteneur Linux. Le prévol et le décodage WebRTC 1280 × 720 ont abouti. Le programme affiche « User does not have privileges to access this application » dans le préfixe isolé testé. Aucun match PC n'a été validé. |
+Relancez `make stream` après un changement de réglages. Pour une configuration
+locale, copiez les deux JSON sous `work/` et indiquez leur dossier avec
+`make stream CONFIGS=work/mon-profil`. Un changement de version de Wine ou de
+DXVK demande une nouvelle construction avec ce même profil.
 
-L'adaptateur réutilise le lanceur générique de [Games/blur](../blur). Prévoir
-Linux x86-64, Docker, Python 3.11+, `ip`, un nœud de rendu Vulkan accessible
-et le projet `blur` voisin. Utiliser son image `blur-stream:local` (Wine 10.0,
-Selkies 2.3.2) et placer l'archive DXVK 2.7.1 dans
-`work/tools/dxvk/dxvk-2.7.1.tar.gz`. Le prévol contrôle cette archive, le
-binaire épinglé, le pilote et les paramètres de transport.
+Wine charge la DLL Direct3D 9 32 bits de DXVK et la DLL `xlive.dll` de
+l'installation locale. Wine fournit le runtime Visual C++ 2008 et XInput
+utilisés par le jeu. Le runtime désactive Game Explorer dans ce préfixe
+parce que l'implémentation de `IGameExplorer2::CheckAccess` dans Wine 10.0
+renvoie `E_NOTIMPL`.
+[Implémentation de Game Explorer dans Wine 10.0](https://github.com/wine-mirror/wine/blob/wine-10.0/dlls/gameux/gameexplorer.c)
+
+Les fichiers du jeu sont montés en lecture seule. La configuration native
+`Config.txt`, les sauvegardes et les journaux DXVK résident dans `work/runtime/`.
+Les deux répertoires `assets/` et `work/` sont exclus de Git et du contexte Docker.
+
+## Vérification
+
+`make check` valide les JSON, le format de la configuration native, la
+publication sur loopback et l'exclusion des fichiers locaux. Il est exécutable
+sans GPU ni installation du jeu.
+
+Pour refaire une capture guidée, lancez le jeu dans un terminal puis utilisez
+un second terminal sur une session graphique.
 
 ```sh
-python3 -B scripts/pc_stream.py --prepare
-make pc-preflight
-make pc-stream
+uv run --no-project --with playwright python -m playwright install chromium
+uv run --no-project --with playwright make proof
 ```
 
-Dans Chromium, ouvrir `https://127.0.0.1:8484/` avec l'identifiant `player`
-et le mot de passe de `work/stream-password`. TLS peut utiliser les
-certificats indiqués dans `config/pc-runtime.json`. En loopback, Selkies
-annonce le candidat ICE UDP de l'interface active sélectionnée. Si plusieurs
-interfaces physiques sont actives, renseigner `stream.ice_interface`.
-`config/core.json` permet d'afficher le lien de lancement du flux dans le
-menu. Les réglages du programme PC restent propres à ce programme.
-
-Le conteneur monte la source en lecture seule et copie les fichiers dans un
-préfixe Wine neuf sous `work/proofs/stream-*/`. Prévoir plusieurs Gio libres
-par lancement et conserver les dossiers de session localement. Les réglages
-du conteneur, de Wine, de DXVK et du stream sont dans
-`config/pc-runtime.json`. Le pin exécutable et le mot de passe sont privés
-dans `work/`.
-
-## Vérifier
-
-```sh
-npx playwright install chromium
-make check
-```
-
-Le contrôle couvre la validation JSON, la simulation déterministe, les
-surfaces, les retours du joueur, les fautes, le score, le jeu décisif et la
-livraison statique dans Chromium. Les captures et le rapport
-`work/proofs/chromium.json` sont produits localement. Le contrôle manette
-injecte l'état de la Gamepad API. Les sources et observations visuelles sont
-consignées dans [VISUAL_REFERENCE.md](research/VISUAL_REFERENCE.md).
-
-## Licence
-
-Business Source License 1.1. Voir [LICENSE](LICENSE) pour les permissions et
-la conversion en AGPL-3.0-only le 29 décembre 2030. Les données PC et les
-dépendances gardent leurs propres licences.
+Les captures sont enregistrées sous `work/proofs/pc/`. La mesure rapporte les
+images décodées par Chromium et le RTT de la paire ICE sélectionnée, ainsi que
+les délais de réception et de décodage. Le RTT mesure le transport réseau.
+Le passage QA a aussi mesuré le délai d'apparition du menu de pause après
+l'envoi d'Espace, avec l'animation du jeu et la capture vidéo dans la mesure.
+Le résultat local est documenté dans [le suivi QA](TODO.md).

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "image": "virtua-tennis-4-stream:local",
+  "listen": "127.0.0.1",
+  "port": 18444,
+  "icePort": 51844,
+  "https": false,
+  "basicAuth": false,
+  "renderNode": "/dev/dri/renderD128",
+  "width": 1280,
+  "height": 720,
+  "fps": 60,
+  "videoBitrateKbps": 8000,
+  "audioBitrateBps": 128000,
+  "softwareEncode": false
+}

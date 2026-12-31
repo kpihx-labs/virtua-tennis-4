@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "assets": "assets/game-data",
+  "executable": "VT4.exe",
+  "requiredFiles": [
+    "VT4.exe", "Launcher.exe", "LauncherDll.dll",
+    "resource.bin", "resource.1.bin", "vt4.dll", "xlive.dll",
+    "fr/Launcher.resources.dll"
+  ],
+  "winePackageVersion": "10.0~repack-12ubuntu1",
+  "dxvkVersion": "2.7.1",
+  "dxvkSha256": "d85ce7c79f57ecd765aaa1b9e7007cb875e6fde9f6d331df799bce73d513ce87",
+  "dxvkOptions": {},
+  "locale": "fr",
+  "controller": "keyboard",
+  "keyboard": {
+    "confirmTopspin": 90, "backSuperShot": 88, "slice": 67, "lob": 86,
+    "leftBumper": 100, "rightBumper": 102, "leftTrigger": 103, "rightTrigger": 105,
+    "camera": 83, "startPause": 32, "up": 38, "down": 40, "left": 37, "right": 39
+  }
+}
