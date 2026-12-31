@@ -8,11 +8,15 @@ import json
 import os
 import re
 import signal
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from save_seed import load_seed
+from session_lifetime import available_port, host_heartbeat, run_published
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = ROOT / "configs"
@@ -61,7 +65,7 @@ def load(configs=CONFIGS):
         if type(stream[key]) is not bool:
             raise ValueError(f"{key} must be a boolean")
     for key, lower, upper in (
-        ("port", 1024, 65535), ("icePort", 1024, 65535), ("width", 640, 3840),
+        ("port", 0, 65535), ("icePort", 0, 65535), ("width", 640, 3840),
         ("height", 480, 2160), ("fps", 15, 60), ("videoBitrateKbps", 500, 30000),
         ("audioBitrateBps", 32000, 256000),
     ):
@@ -122,21 +126,22 @@ def url(stream):
     return f"{scheme}://{stream['listen']}:{stream['port']}/"
 
 
-def run(wine, stream, assets, gpu):
+def run(wine, stream, assets, gpu, seed=None):
     if os.getuid() == 0:
         raise ValueError("Run as a regular account with access to local Docker")
     state = WORK / "runtime"
+    if seed is not None:
+        state = state / "seeded" / seed[0]
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (state / "lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise ValueError("A local session is already running") from error
-        with tempfile.TemporaryDirectory(prefix="stream-", dir=WORK) as tmp:
+        with tempfile.TemporaryDirectory(prefix="stream-", dir=WORK) as tmp, host_heartbeat(Path(tmp)):
             session = Path(tmp)
-            (session / "settings.json").write_text(json.dumps({
-                "wine": {**wine, "lcid": LOCALES[wine["locale"]]}, "stream": stream,
-            }), encoding="utf-8")
+            if seed is not None:
+                (session / "progress.sav").write_bytes(seed[1])
             # Match the caller's numeric IDs without passing the host account name.
             (session / "passwd").write_text(
                 "root:x:0:0:root:/root:/bin/sh\n"
@@ -152,27 +157,29 @@ def run(wine, stream, assets, gpu):
                 (session / "password").write_bytes(password.read_bytes())
             listen = stream["listen"]
             name = f"vt4-{session.name}"
-            command = [
-                "docker", "run", "--rm", "--init", "--name", name,
-                "--platform=linux/amd64", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-                "--user", f"{os.getuid()}:{os.getgid()}", "--shm-size=256m",
-                "-p", f"{listen}:{stream['port']}:8080/tcp",
-                "-p", f"{listen}:{stream['icePort']}:{stream['icePort']}/udp",
-                *gpu,
-                *mount(session, "/session"),
-                *mount(session / "passwd", "/etc/passwd"),
-                *mount(assets, "/game"),
-                *mount(state, "/state", readonly=False),
-                stream["image"],
-            ]
-            print(f"Chromium: {url(stream)}", flush=True)
-            process = subprocess.Popen(command)
-            try:
-                return process.wait()
-            except KeyboardInterrupt:
-                subprocess.run(["docker", "stop", "-t", "10", name], check=False)
-                process.wait(timeout=15)
-                return 130
+            effective = {**stream}
+
+            def prepare(retry):
+                for key, protocol in (("port", socket.SOCK_STREAM), ("icePort", socket.SOCK_DGRAM)):
+                    effective[key] = available_port(listen, 0 if retry else stream[key], protocol)
+                (session / "settings.json").write_text(json.dumps({
+                    "wine": {**wine, "lcid": LOCALES[wine["locale"]]}, "stream": effective,
+                }), encoding="utf-8")
+                return [
+                    "docker", "run", "--rm", "--init", "--name", name,
+                    "--platform=linux/amd64", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+                    "--user", f"{os.getuid()}:{os.getgid()}", "--shm-size=256m",
+                    "-p", f"{listen}:{effective['port']}:8080/tcp",
+                    "-p", f"{listen}:{effective['icePort']}:{effective['icePort']}/udp",
+                    *gpu,
+                    *mount(session, "/session"),
+                    *mount(session / "passwd", "/etc/passwd"),
+                    *mount(assets, "/game"),
+                    *mount(state, "/state", readonly=False),
+                    stream["image"],
+                ]
+
+            return run_published(name, prepare, lambda: print(f"Chromium: {url(effective)}", flush=True))
 
 
 def interrupted(_signum, _frame):
@@ -181,10 +188,12 @@ def interrupted(_signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--save-profile", type=Path, help="Local verified save profile JSON")
     parser.add_argument("--configs", type=Path, default=CONFIGS)
     parser.add_argument("command", choices=("validate", "build", "preflight", "run"))
     args = parser.parse_args()
     wine, stream = load(args.configs)
+    seed = load_seed(args.save_profile) if args.save_profile is not None else None
     if args.command == "validate":
         return 0
     if args.command == "build":
@@ -198,14 +207,15 @@ def main():
                        check=True, timeout=40)
         print(f"Local game and Vulkan are available. Stream: {url(stream)}")
         return 0
-    return run(wine, stream, assets, gpu)
+    return run(wine, stream, assets, gpu, seed)
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGTERM, interrupted)
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, interrupted)
     try:
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"Runtime: {error}")

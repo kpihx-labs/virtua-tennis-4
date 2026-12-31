@@ -96,3 +96,21 @@ les délais de réception et de décodage. Le RTT mesure le transport réseau.
 Le passage QA a aussi mesuré le délai d'apparition du menu de pause après
 l'envoi d'Espace, avec l'animation du jeu et la capture vidéo dans la mesure.
 Le résultat local est documenté dans [le suivi QA](TODO.md).
+
+## Local save profile
+
+To seed a session with a save from a compatible local installation, create
+`work/save-profile.json` with `version` set to `1`, `save` set to the
+relative or absolute path to the save file, and `sha256` set to the lowercase
+digest returned by `sha256sum`. Launch with:
+
+```sh
+python3 -B scripts/pc_stream.py --save-profile work/save-profile.json run
+```
+
+The launcher verifies the digest and copies the save into its Wine state.
+Virtua Tennis 4 stores subsequent progress in a separate prefix for that digest.
+
+The stream launcher tries the configured HTTPS and ICE ports and selects
+a free port on conflict. Set either port to `0` for automatic selection.
+Open the printed URL. Rebuild the Docker image to enable the host lifetime check.

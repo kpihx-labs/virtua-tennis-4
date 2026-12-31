@@ -9,6 +9,11 @@ import sys
 import time
 from pathlib import Path
 
+if __package__:
+    from .session_lifetime import watch_host
+else:
+    from session_lifetime import watch_host
+
 STATE = Path("/state")
 PREFIX = STATE / "prefix"
 GAME = Path("/game")
@@ -72,6 +77,12 @@ def setup_wine(wine, stream):
                        check=True, timeout=40)
     saved = PREFIX / "drive_c/users/player/Documents/Virtua Tennis 4/Saved Games"
     saved.mkdir(parents=True, exist_ok=True)
+    seed = Path("/session/progress.sav")
+    save = saved / "1000g00800400.sav"
+    if seed.is_file() and not save.exists():
+        staged = saved / "progress.tmp"
+        staged.write_bytes(seed.read_bytes())
+        staged.replace(save)
     config_tmp = saved / "Config.tmp"
     config_tmp.write_bytes(game_config(wine, stream))
     config_tmp.replace(saved / "Config.txt")
@@ -164,6 +175,8 @@ def interrupted(_signum, _frame):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, interrupted)
     try:
+        if len(sys.argv) == 1:
+            watch_host()
         settings = json.loads(Path("/session/settings.json").read_text(encoding="utf-8"))
         sys.exit(desktop(settings) if sys.argv[1:] == ["child"] else server(settings))
     except KeyboardInterrupt:

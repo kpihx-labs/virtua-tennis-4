@@ -52,7 +52,7 @@ SAMPLE = """async () => {
 
 
 @contextmanager
-def chromium_page(stream, headless):
+def chromium_page(stream, headless, address):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
@@ -71,7 +71,7 @@ def chromium_page(stream, headless):
                 }
             page = browser.new_page(**options)
             page.add_init_script(INSTRUMENTATION)
-            page.goto(url(stream), wait_until="domcontentloaded")
+            page.goto(address, wait_until="domcontentloaded")
             yield page, browser.version
         finally:
             browser.close()
@@ -117,11 +117,13 @@ def measure(page, seconds=6):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--configs", type=Path, default=CONFIGS)
+    parser.add_argument("--url", help="Actual loopback URL printed by the stream launcher")
     args = parser.parse_args()
     _, stream = load(args.configs)
+    address = args.url or url(stream)
     dest = WORK / "proofs" / "pc"
     dest.mkdir(parents=True, exist_ok=True)
-    with chromium_page(stream, headless=False) as (page, version):
+    with chromium_page(stream, headless=False, address=address) as (page, version):
         wait_for_rtp(page)
         for filename, prompt in (
             ("title.png", "Laisse le jeu sur le titre"),
@@ -132,7 +134,7 @@ def main():
             input(f"{prompt}, puis appuie sur Entrée dans ce terminal. ")
             page.screenshot(path=dest / filename)
         input("Reprends le match, lance un échange, puis appuie sur Entrée ici pour mesurer. ")
-        stats = {"url": url(stream), "chromium": version, **measure(page)}
+        stats = {"url": address, "chromium": version, **measure(page)}
         (dest / "metrics.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
     print(dest)
 

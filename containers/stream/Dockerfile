@@ -21,6 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN apt-get update && apt-get install -y --no-install-recommends pulseaudio-utils && rm -rf /var/lib/apt/lists/*
 COPY --from=downloads /opt/selkies /opt/selkies
 COPY --from=downloads /opt/dxvk /opt/dxvk
-COPY scripts/inside.py /app/inside.py
+COPY scripts/inside.py scripts/session_lifetime.py /app/
 EXPOSE 8080/tcp
 CMD ["python3", "-B", "/app/inside.py"]
