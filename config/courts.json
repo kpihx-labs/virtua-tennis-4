@@ -1,17 +1,75 @@
 {
   "schemaVersion": 1,
-  "defaultCourt": "neutral-hard",
+  "defaultCourt": "atelier-clay",
   "courts": [
     {
-      "id": "neutral-hard",
-      "surface": "hard",
+      "id": "atelier-clay",
+      "surface": "clay",
+      "name": "Atelier",
       "length": 23.77,
       "widthSingles": 8.23,
       "widthDoubles": 10.97,
       "serviceLine": 6.4,
       "netHeight": 0.914,
-      "bounce": { "restitution": 0.75, "friction": 0.62 },
-      "colors": { "playing": "#2f5d8a", "out": "#c96a3a", "line": "#f4f4f4" }
+      "bounce": {
+        "restitution": 0.77,
+        "friction": 0.68
+      },
+      "traction": 0.94,
+      "colors": {
+        "playing": "#b95837",
+        "out": "#793d2e",
+        "line": "#fff0cc",
+        "wall": "#302826",
+        "accent": "#e18753",
+        "stands": "#2a2623"
+      }
+    },
+    {
+      "id": "vale-grass",
+      "surface": "grass",
+      "name": "Vale",
+      "length": 23.77,
+      "widthSingles": 8.23,
+      "widthDoubles": 10.97,
+      "serviceLine": 6.4,
+      "netHeight": 0.914,
+      "bounce": {
+        "restitution": 0.6,
+        "friction": 0.87
+      },
+      "traction": 1.04,
+      "colors": {
+        "playing": "#477445",
+        "out": "#294d37",
+        "line": "#f0f3cb",
+        "wall": "#23372e",
+        "accent": "#a6ca71",
+        "stands": "#232f29"
+      }
+    },
+    {
+      "id": "harbor-hard",
+      "surface": "hard",
+      "name": "Harbor",
+      "length": 23.77,
+      "widthSingles": 8.23,
+      "widthDoubles": 10.97,
+      "serviceLine": 6.4,
+      "netHeight": 0.914,
+      "bounce": {
+        "restitution": 0.72,
+        "friction": 0.8
+      },
+      "traction": 1.0,
+      "colors": {
+        "playing": "#426889",
+        "out": "#394c61",
+        "line": "#e8f4ff",
+        "wall": "#263543",
+        "accent": "#87bbec",
+        "stands": "#252e36"
+      }
     }
   ]
 }

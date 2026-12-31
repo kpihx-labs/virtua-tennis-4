@@ -1,11 +1,13 @@
 {
   "schemaVersion": 1,
   "mode": "webgl-simulation",
-  "streamAdapter": { "enabled": false, "assetRoot": "assets/game-data" },
-  "simulation": { "fixedStepHz": 60, "seed": 1 },
-  "bootstrap": {
-    "requiredPaths": [],
-    "optionalPaths": ["assets/game-data"],
-    "onMissingOptional": "warn"
+  "streamAdapter": {
+    "enabled": false,
+    "assetRoot": "assets/game-data",
+    "url": "https://127.0.0.1:8484/"
+  },
+  "simulation": {
+    "fixedStepHz": 120,
+    "seed": 41
   }
 }

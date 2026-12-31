@@ -1,128 +1,105 @@
-# virtua-tennis-4 — browser-first WebGL / streaming prototype
+# Ligne de fond
 
-**Status: prototype only — not an installed game, not a playable release yet.**
-No Windows installer, redistributable, or proprietary content byte is committed
-to Git. This repository is the **single source of truth** for a clean,
-content-agnostic sports-simulation harness preserved alongside its locally
-owned data pack.
+Court de tennis WebGL jouable dans le navigateur, en simple contre
+l'ordinateur. Trois surfaces originales modifient le rebond, la vitesse de
+balle et les appuis. Le navigateur propose un score en direct, une jauge de
+frappe, le plein écran et des commandes clavier, manette et tactiles.
 
-## Direction
+## Jouer
 
-One browser-first **WebGL** prototype with an optional local **streaming
-adapter** for the preserved PC game data:
-
-- **Browser-first WebGL path (primary):** an original, deterministic,
-  content-agnostic court simulation rendered in WebGL/Canvas with full
-  keyboard, gamepad, and touch input; rules, courts, characters, and controls
-  are supplied entirely by JSON.
-- **Optional local streaming adapter:** the preserved PC `assets/game-data/`
-  pack stays immutable inside this checkout and can be streamed from a local
-  runtime to the same browser surface when a compatible host runtime is
-  available. The browser never claims to execute legacy x86/DirectX binaries
-  natively in WebAssembly.
-
-Both paths share one JSON control plane. The same codebase runs across Linux,
-Windows, macOS, and any static web host (cross-infra) with no per-PC install
-step for the browser path.
-
-## Guiding principles
-
-- **Browser-first, cross-platform.** Rendering, input, localization, and
-  overlays target the browser; headless/browser verification is preferred over
-  platform-specific native launchers.
-- **Zero external disk dependency.** All owned data lives inside the gitignored
-  `assets/` directory of this checkout. No path outside the repo is required.
-- **100% content-agnostic.** No player names, court names, tournament rules,
-  key bindings, or content strings are hardcoded in code. Everything is driven
-  by versioned JSON manifests.
-- **100% JSON-customizable.** Rules, courts, controls, presentation, i18n,
-  and runtime behaviour are all portable JSON documents.
-- **Never commit heavy assets.** `assets/`, `work/`, and `target/` are
-  gitignored.
-
-## Owned assets & Gdrive bootstrap (read-only)
-
-The preserved game data (~3.0 GiB, 19 files, dominated by `resource.bin` and
-`resource.1.bin`) is mirrored on Gdrive. `_Redist/`, `unins000.exe`,
-`unins000.dat`, and `*.bak` were deliberately excluded. **None of it is
-committed.**
-
-- **Read-only Gdrive share link (folder):**
-  <https://drive.google.com/open?id=1b6FSwbz7AfOs330lpIpvoFVSkdeVHSOj>
-  (anyone with the link can view; no edit access)
-
-Bootstrap on a fresh clone (requires `rclone` with a configured `gdrive`
-remote):
+Node.js 22.12+ et npm sont nécessaires pour développer ou produire le site.
 
 ```sh
-# From the repo root
-mkdir -p assets/game-data
-HOME=/home/kpihx rclone copy \
-  "gdrive:Labs/KpihX-Labs/Games/virtua-tennis-4/assets/" \
-  assets/ --transfers 8
+npm ci
+make dev
 ```
 
-Or download the folder through the read-only share link above and place its
-contents in `assets/`. Nothing in git depends on an external game directory.
+Ouvrir l'adresse locale affichée. Les flèches déplacent et orientent le joueur,
+`Z` frappe à plat, `X` lifte, `C` coupe et `V` lobe. Maintenir
+`Espace` charge la frappe. `Échap` met en pause et `Entrée` continue.
+À la manette, utiliser le stick gauche et les boutons de frappe. Sur écran
+tactile, le pavé et les boutons apparaissent sous le court. Une touche de
+frappe lance le service. Pendant un échange, se placer à portée et appuyer
+juste avant le contact. Le menu Commandes affiche les affectations courantes.
 
-## 100% JSON-customizable roadmap
+`make build` produit `dist/`, dossier statique à servir via HTTP(S). Le
+build inclut la géométrie procédurale, le code et six documents JSON.
+Le jeu WebGL fonctionne sur un clone sans `assets/`. Les préférences de
+langue, de surface et de son sont enregistrées par origine dans le navigateur.
 
-| Domain | JSON document | Responsibility |
-|---|---|---|
-| Core | `config/core.json` | runtime mode, fixed timestep, asset root, save policy |
-| Rules | `config/rules.json` | scoring, sets, tiebreaks, serves, stamina, fault policy |
-| Courts | `config/courts.json` | surface, dimensions, net, bounce/friction coefficients |
-| Controls | `config/controls.json` | keyboard / gamepad / touch bindings, swing calibration |
-| Display | `config/display.json` | camera, resolution, scaling, post effects, overlays |
-| i18n | `config/i18n.json` | UI catalogues, canonical IDs, explicit fallback chain |
+## Configuration JSON
 
-Milestones:
+| Fichier | Paramètres |
+| --- | --- |
+| `config/core.json` | Pas fixe, graine et lien facultatif vers le flux PC |
+| `config/rules.json` | Jeux et sets à gagner, avantage ou point décisif, tie-break, fautes, premier serveur, trajectoires, endurance et adversaire |
+| `config/courts.json` | Court par défaut, noms, dimensions, couleurs, restitution, friction et adhérence |
+| `config/controls.json` | Codes clavier, axes et boutons manette, zone morte, boutons tactiles et fenêtre de frappe |
+| `config/display.json` | Caméra, format et résolution, anticrénelage, éclairage, ombres, foule, palette, HUD et volume |
+| `config/i18n.json` | Libellés anglais et français, langue canonique et ordre de repli |
 
-1. Strict, versioned JSON schema + validator for all domains above with
-   zero hardcoded content identifiers.
-2. Deterministic fixed-step WebGL court simulation driven by `rules.json` and
-   `courts.json`: serve, rally, swing timing, stamina, scoring, and match flow.
-3. High-craft browser presentation: responsive canvas, crisp scaling,
-   fullscreen, accessible HUD, touch controls, synthesized audio, browser-side
-   settings persistence.
-4. Optional local streaming adapter for the immutable `assets/game-data/`
-   pack, isolated from browser-side state (no writes into `assets/`).
-5. Cross-browser and cross-infra verification (Chromium, Firefox, WebKit;
-   local static server and hosted deployment) with no install step.
+Les six documents portent `schemaVersion: 1`. Recharger la page pour
+appliquer les changements. Sur un site déjà compilé, modifier `dist/config/`
+directement. La validation détecte notamment les bornes invalides, les axes
+ou codes en double et les références introuvables avant de créer le match.
 
-## Mandatory visual-research note for future agents
+## Runtime PC local facultatif
 
-Before implementing or changing **any** UI, court rendering, HUD, scoreboard,
-overlay, theme, or responsive/touch layout, future agents **must perform
-visual research** first: capture and inspect screenshots of the current build
-and target visual direction (using the browser/visual tooling available in the
-environment), record observations (court framing, camera angle, contrast,
-typography, spacing, scoreboard legibility, touch layout) in
-`research/visual-notes.md`, and only then write code. Re-run visual
-verification after each UI change. Do not design UI from text alone.
+Le pack inspecté dans `assets/game-data/` contient 19 fichiers pour environ
+3 Gio, dont `VT4.exe` (PE32/D3D9), les deux archives de ressources et des DLL
+locales. Le manuel PC indique une activation Games for Windows LIVE. Le
+contenu de `assets/` reste local et Git l'ignore. Utiliser une installation
+locale dont vous avez vérifié la provenance et la licence.
 
-## Repository layout (prototype)
+| Voie | Usage et résultat sur la machine de vérification |
+| --- | --- |
+| WebGL | Match original livré et vérifié dans Chromium. Paramètres de jeu et rendu pilotés par JSON. Sert également sur un hébergement statique. |
+| Wine/DXVK + Selkies | Pilote le programme PC fourni dans un conteneur Linux. Le prévol et le décodage WebRTC 1280 × 720 ont abouti. Le programme affiche « User does not have privileges to access this application » dans le préfixe isolé testé. Aucun match PC n'a été validé. |
 
-```text
-assets/       gitignored; locally bootstrapped immutable game-data/ (never committed)
-work/         gitignored; scratch / derived state
-target/       gitignored; build output
-vendor/       gitignored; optional vendored web dependencies
-refs/         gitignored; upstream reference material
-config/       versioned, validated JSON configuration (100% customization)
-research/     visual-research notes and architecture findings
-scripts/      local research / QA helpers
-src/          deterministic simulation + browser WebGL frontend (planned)
+L'adaptateur réutilise le lanceur générique de [Games/blur](../blur). Prévoir
+Linux x86-64, Docker, Python 3.11+, `ip`, un nœud de rendu Vulkan accessible
+et le projet `blur` voisin. Utiliser son image `blur-stream:local` (Wine 10.0,
+Selkies 2.3.2) et placer l'archive DXVK 2.7.1 dans
+`work/tools/dxvk/dxvk-2.7.1.tar.gz`. Le prévol contrôle cette archive, le
+binaire épinglé, le pilote et les paramètres de transport.
+
+```sh
+python3 -B scripts/pc_stream.py --prepare
+make pc-preflight
+make pc-stream
 ```
 
-## Mirrors
+Dans Chromium, ouvrir `https://127.0.0.1:8484/` avec l'identifiant `player`
+et le mot de passe de `work/stream-password`. TLS peut utiliser les
+certificats indiqués dans `config/pc-runtime.json`. En loopback, Selkies
+annonce le candidat ICE UDP de l'interface active sélectionnée. Si plusieurs
+interfaces physiques sont actives, renseigner `stream.ice_interface`.
+`config/core.json` permet d'afficher le lien de lancement du flux dans le
+menu. Les réglages du programme PC restent propres à ce programme.
 
-- GitLab: `https://gitlab.com/kpihx-labs/games/virtua-tennis-4` (public)
-- GitHub: `https://github.com/kpihx-labs/virtua-tennis-4` (public)
+Le conteneur monte la source en lecture seule et copie les fichiers dans un
+préfixe Wine neuf sous `work/proofs/stream-*/`. Prévoir plusieurs Gio libres
+par lancement et conserver les dossiers de session localement. Les réglages
+du conteneur, de Wine, de DXVK et du stream sont dans
+`config/pc-runtime.json`. Le pin exécutable et le mot de passe sont privés
+dans `work/`.
 
-## License
+## Vérifier
 
-Business Source License 1.1. Personal, noncommercial, teaching, and academic
-production use is granted; the code converts to `AGPL-3.0-only` on
-2030-12-29. Preserved data packs and third-party dependencies retain their own
-licenses and are not redistributed by this repository.
+```sh
+npx playwright install chromium
+make check
+```
+
+Le contrôle couvre la validation JSON, la simulation déterministe, les
+surfaces, les retours du joueur, les fautes, le score, le jeu décisif et la
+livraison statique dans Chromium. Les captures et le rapport
+`work/proofs/chromium.json` sont produits localement. Le contrôle manette
+injecte l'état de la Gamepad API. Les sources et observations visuelles sont
+consignées dans [VISUAL_REFERENCE.md](research/VISUAL_REFERENCE.md).
+
+## Licence
+
+Business Source License 1.1. Voir [LICENSE](LICENSE) pour les permissions et
+la conversion en AGPL-3.0-only le 29 décembre 2030. Les données PC et les
+dépendances gardent leurs propres licences.

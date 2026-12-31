@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171715">
+  <link rel="icon" href="data:,">
+  <title>Baseline</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell mast-inner">
+      <div class="wordmark"><span class="court-mark" aria-hidden="true"></span><span data-text="app.title">Baseline</span></div>
+      <nav aria-label="Navigation">
+        <a href="#match" aria-current="page" data-text="nav.court"></a>
+        <button id="help" type="button" class="nav-button" data-text="nav.controls"></button>
+        <a id="stream" target="_blank" rel="noopener noreferrer" data-text="nav.stream" hidden></a>
+      </nav>
+      <label class="locale">
+        <span aria-hidden="true">◎</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+    </div>
+  </header>
+  <main id="match" class="shell" hidden>
+    <div class="heading">
+      <div>
+        <p class="eyebrow" data-text="match.subtitle"></p>
+        <h1 data-text="match.title"></h1>
+      </div>
+      <div class="utilities">
+        <button id="sound" type="button" class="quiet"></button>
+        <button id="fullscreen" type="button" class="quiet" data-text="fullscreen"></button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section id="stage" class="stage" aria-label="Tennis court">
+        <canvas id="court" tabindex="-1"></canvas>
+        <div class="stage-meta">
+          <div class="venue"><span id="venue-dot" aria-hidden="true"></span><strong id="venue"></strong><span id="venue-surface"></span></div>
+          <div class="stage-state" id="phase" role="status"></div>
+        </div>
+        <div id="overlay" class="overlay" hidden>
+          <div class="overlay-body">
+            <p class="eyebrow" id="overlay-kicker"></p>
+            <h2 id="overlay-title"></h2>
+            <button type="button" class="primary" id="overlay-action"></button>
+          </div>
+        </div>
+        <div class="stage-footer">
+          <div id="rally-stat" class="rally-stat" hidden></div>
+          <button type="button" id="stage-action" class="stage-action"></button>
+        </div>
+      </section>
+      <section id="touch" class="touch" aria-label="Touch controls" hidden></section>
+      <aside class="sidebar">
+        <section class="panel board" id="score">
+          <div class="panel-heading"><h2 data-text="score.title"></h2><span id="match-format"></span></div>
+          <table>
+            <thead><tr><th scope="col"></th><th scope="col" data-text="score.sets"></th><th scope="col" data-text="score.games"></th><th scope="col" data-text="score.points"></th></tr></thead>
+            <tbody id="score-rows"></tbody>
+          </table>
+          <div class="meters">
+            <label id="power-label" for="power"><span data-text="gauge.title"></span><span id="power-number"></span></label>
+            <meter id="power" min="0" max="1" value="0" aria-labelledby="power-label"></meter>
+            <div id="stamina-block">
+              <label id="stamina-label" for="stamina"><span data-text="gauge.stamina"></span></label>
+              <meter id="stamina" min="0" max="1" value="1" aria-labelledby="stamina-label"></meter>
+            </div>
+          </div>
+        </section>
+        <section class="panel surfaces">
+          <div class="panel-heading"><h2 data-text="surface.title"></h2></div>
+          <div class="surface-list" id="surface-list"></div>
+        </section>
+        <div class="match-actions">
+          <button type="button" class="primary" id="main-action"></button>
+          <button type="button" id="reset" class="quiet" data-text="restart"></button>
+        </div>
+      </aside>
+    </div>
+    <footer class="shortcut-strip" id="shortcuts">
+      <div><kbd id="movement-keys"></kbd><span data-text="controls.move"></span></div>
+      <div id="shot-shortcuts"></div>
+      <div><kbd id="charge-key"></kbd><span data-text="controls.charge"></span></div>
+      <button id="footer-help" class="nav-button" type="button" data-text="nav.controls"></button>
+    </footer>
+  </main>
+  <section id="error" class="shell error" hidden><h1 data-text="error.title">Unable to open the court</h1><p id="error-details"></p></section>
+  <dialog id="controls">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 data-text="controls.title"></h2><button class="quiet" data-text="controls.close"></button></div>
+    </form>
+    <p data-text="controls.serve"></p>
+    <dl id="help-bindings"></dl>
+    <p data-text="controls.pad"></p>
+  </dialog>
+  <script type="module" src="/src/main.mjs"></script>
+</body>
+</html>

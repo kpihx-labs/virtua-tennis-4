@@ -2,11 +2,52 @@
   "schemaVersion": 1,
   "canvas": {
     "aspectRatio": "16:9",
-    "scaleMode": "responsive",
+    "pixelRatioCap": 1.6,
     "antialias": true,
-    "fullscreen": { "enabled": true, "onStart": false }
+    "fullscreen": {
+      "enabled": true
+    }
   },
-  "camera": { "mode": "broadcast", "fovDegrees": 50, "followBall": true, "smoothing": 0.12 },
-  "hud": { "showScore": true, "showStamina": true, "showControls": true },
-  "theme": { "id": "neutral-daylight", "tokens": {} }
+  "camera": {
+    "fovDegrees": 41,
+    "height": 15.3,
+    "distance": 27.2,
+    "targetZ": -0.35,
+    "followBall": true,
+    "smoothing": 0.12
+  },
+  "hud": {
+    "showScore": true,
+    "showStamina": true,
+    "showControls": true
+  },
+  "scene": {
+    "sky": "#ccae87",
+    "fog": "#c49875",
+    "sun": "#ffce94",
+    "ambient": "#b2c4cd",
+    "shadow": true,
+    "crowd": true,
+    "grain": 0.35,
+    "ball": "#eaff50",
+    "kits": [
+      "#f4af53",
+      "#c8ebed"
+    ],
+    "lightIntensity": 2.65
+  },
+  "theme": {
+    "tokens": {
+      "background": "#171715",
+      "panel": "#20201d",
+      "border": "#373630",
+      "ink": "#f6efe3",
+      "muted": "#aaa193",
+      "accent": "#eabd76"
+    }
+  },
+  "sound": {
+    "enabled": true,
+    "volume": 0.28
+  }
 }

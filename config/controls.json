@@ -12,17 +12,41 @@
         "topspin": "KeyX",
         "slice": "KeyC",
         "lob": "KeyV",
-        "charge": "Space"
+        "charge": "Space",
+        "pause": "Escape",
+        "next": "Enter"
       },
       "gamepad": {
         "deadzone": 0.2,
-        "axisMap": { "x": 0, "y": 1 },
-        "buttonMap": { "flat": 2, "topspin": 3, "slice": 1, "lob": 0, "charge": 7 }
+        "axisMap": {
+          "x": 0,
+          "y": 1
+        },
+        "buttonMap": {
+          "flat": 2,
+          "topspin": 3,
+          "slice": 1,
+          "lob": 0,
+          "charge": 7,
+          "pause": 9,
+          "next": 8
+        }
       },
-      "touch": { "layout": "dual-stick", "swingButtonCount": 4 },
-      "swingCalibration": { "chargeWindowMs": 450, "timingToleranceMs": 120 }
+      "touch": {
+        "enabled": true,
+        "shots": [
+          "flat",
+          "topspin",
+          "slice",
+          "lob",
+          "charge"
+        ]
+      },
+      "swingCalibration": {
+        "chargeWindowMs": 450,
+        "timingToleranceMs": 120
+      }
     }
   ],
-  "presets": {},
   "conflictPolicy": "fail-fast"
 }

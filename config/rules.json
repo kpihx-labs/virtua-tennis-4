@@ -1,23 +1,48 @@
 {
   "schemaVersion": 1,
   "match": {
-    "setsToWin": 2,
-    "gamesPerSet": 6,
-    "tiebreakAt": 6,
+    "setsToWin": 1,
+    "gamesPerSet": 3,
+    "tiebreakAt": 3,
     "tiebreakPoints": 7,
-    "winByTwo": true
+    "winByTwo": true,
+    "firstServer": 0
   },
   "scoring": {
-    "pointLabels": ["0", "15", "30", "40", "AD"],
+    "pointLabels": [
+      "0",
+      "15",
+      "30",
+      "40",
+      "AD"
+    ],
     "serveAlternation": "every-game",
     "serveFaultsAllowed": 2
   },
   "physics": {
     "gravity": 9.81,
     "ballRadius": 0.033,
-    "netHeight": 0.914,
-    "outTolerance": 0.02
+    "outTolerance": 0.02,
+    "playerSpeed": 7.1,
+    "reach": 1.5,
+    "maxContactHeight": 2.65,
+    "runout": 2.7,
+    "serveTime": 0.93,
+    "serveHeight": 2.62,
+    "serveAim": 1.28,
+    "shotTime": {
+      "flat": 0.99,
+      "topspin": 1.16,
+      "slice": 1.3,
+      "lob": 1.92
+    },
+    "aiSpeed": 5.1,
+    "aiReaction": 0.15,
+    "aiError": 0.26
   },
-  "stamina": { "enabled": true, "drainPerSwing": 0.02, "regenPerSecond": 0.05 },
-  "flags": {}
+  "stamina": {
+    "enabled": true,
+    "drainPerSwing": 0.02,
+    "regenPerSecond": 0.05
+  }
 }
