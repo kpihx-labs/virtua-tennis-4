@@ -99,10 +99,11 @@ Le résultat local est documenté dans [le suivi QA](TODO.md).
 
 ## Local save profile
 
-To seed a session with a save from a compatible local installation, create
-`work/save-profile.json` with `version` set to `1`, `save` set to the
-relative or absolute path to the save file, and `sha256` set to the lowercase
-digest returned by `sha256sum`. Launch with:
+To seed a session with a save from a compatible local installation, copy
+[`configs/save-profile.example.json`](configs/save-profile.example.json) to
+`work/save-profile.json`. Set `save` to the save's path relative to the profile
+or to its absolute path. Set `sha256` to the lowercase digest from `sha256sum`.
+Launch with:
 
 ```sh
 python3 -B scripts/pc_stream.py --save-profile work/save-profile.json run
