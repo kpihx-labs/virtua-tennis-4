@@ -18,9 +18,9 @@ contenir notamment `VT4.exe`, `Launcher.exe`, `LauncherDll.dll`, `resource.bin`,
 `resource.1.bin`, `vt4.dll`, `xlive.dll` et le dossier `fr/`.
 
 ```sh
-make build
-make preflight
-make stream
+python3 scripts/pc_stream.py build
+python3 scripts/pc_stream.py preflight
+make web
 ```
 
 Ouvrez [http://127.0.0.1:18444/](http://127.0.0.1:18444/) dans Chromium. Le
@@ -60,9 +60,9 @@ Pour une exhibition en simple, ouvrez **Match-exhibition**, sélectionnez
   Pour `basicAuth: true`, créez `work/stream-password` avec des permissions
   `0600` et utilisez le compte `player`.
 
-Relancez `make stream` après un changement de réglages. Pour une configuration
+Relancez `make web` après un changement de réglages. Pour une configuration
 locale, copiez les deux JSON sous `work/` et indiquez leur dossier avec
-`make stream CONFIGS=work/mon-profil`. Un changement de version de Wine ou de
+`make web CONFIGS=work/mon-profil`. Un changement de version de Wine ou de
 DXVK demande une nouvelle construction avec ce même profil.
 
 Wine charge la DLL Direct3D 9 32 bits de DXVK et la DLL `xlive.dll` de
@@ -87,7 +87,7 @@ un second terminal sur une session graphique.
 
 ```sh
 uv run --no-project --with playwright python -m playwright install chromium
-uv run --no-project --with playwright make proof
+uv run --no-project --with playwright python3 scripts/proof_browser.py
 ```
 
 Les captures sont enregistrées sous `work/proofs/pc/`. La mesure rapporte les
